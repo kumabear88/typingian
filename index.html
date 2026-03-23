@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>東湖國小打字小冒險</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 FontAwesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 自定義動畫與字體 */
+        @import url('https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&display=swap');
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .font-handwriting {
+            font-family: 'Comic Neue', 'Comic Sans MS', cursive;
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .animate-bounce-in {
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .pattern-bg {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.2) 2px, transparent 2px);
+            background-size: 20px 20px;
+        }
+        
+        /* 隱藏預設版面，透過 JS 控制顯示 */
+        #intro-screen, #playing-screen, #finished-screen {
+            display: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-6 flex flex-col items-center justify-center text-slate-800" onclick="handleGlobalClick()">
+
+    <div class="max-w-3xl w-full bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-blue-200" onclick="event.stopPropagation()">
+        
+        <!-- 標題區 -->
+        <div class="bg-blue-500 p-6 text-center relative overflow-hidden">
+            <div class="absolute inset-0 pattern-bg opacity-50"></div>
+            <h1 class="text-3xl font-bold text-white flex items-center justify-center gap-3 relative z-10">
+                <i class="fa-solid fa-keyboard text-2xl"></i>
+                東湖國小打字小冒險
+            </h1>
+        </div>
+
+        <div class="p-8">
+            
+            <!-- 歡迎與難度選擇畫面 -->
+            <div id="intro-screen" class="animate-fade-in space-y-8">
+                <div class="flex items-start space-x-4 mb-8 bg-white p-4 rounded-2xl shadow-sm border-2 border-blue-100">
+                    <div class="bg-blue-100 p-3 rounded-full flex-shrink-0">
+                        <i class="fa-solid fa-face-smile text-3xl text-blue-600 w-10 h-10 flex items-center justify-center"></i>
+                    </div>
+                    <div class="flex-1 pt-2">
+                        <p class="text-gray-700 text-lg font-medium leading-relaxed">哈囉！我是資訊老師奕安老師。歡迎來到計時挑戰！一般關卡每次會隨機出現 5 題英文與 5 題中文，每次玩都不一樣喔！又快又正確的打字小高手最厲害了，快來挑戰看看吧！</p>
+                    </div>
+                </div>
+                
+                <!-- 一般關卡選擇 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button onclick="startGame('easy')" class="p-6 bg-green-50 hover:bg-green-100 text-green-800 rounded-2xl transition-all transform hover:-translate-y-1 border-2 border-green-200 flex flex-col items-center gap-2 shadow-sm">
+                        <span class="text-3xl">🌱</span>
+                        <span class="text-xl font-bold">新手等級</span>
+                        <span class="text-sm text-center font-medium">隨機字母與注音<br/>(共 10 題)</span>
+                    </button>
+                    <button onclick="startGame('medium')" class="p-6 bg-yellow-50 hover:bg-yellow-100 text-yellow-800 rounded-2xl transition-all transform hover:-translate-y-1 border-2 border-yellow-200 flex flex-col items-center gap-2 shadow-sm">
+                        <span class="text-3xl">⭐</span>
+                        <span class="text-xl font-bold">進階等級</span>
+                        <span class="text-sm text-center font-medium">隨機單字與詞彙<br/>(共 10 題)</span>
+                    </button>
+                    <button onclick="startGame('hard')" class="p-6 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-2xl transition-all transform hover:-translate-y-1 border-2 border-blue-200 flex flex-col items-center gap-2 shadow-sm">
+                        <span class="text-3xl">🚀</span>
+                        <span class="text-xl font-bold">高手等級</span>
+                        <span class="text-sm text-center font-medium">隨機完整短句<br/>(共 10 題)</span>
+                    </button>
+                </div>
+
+                <!-- ✨ AI 魔法關卡區塊 ✨ -->
+                <div class="mt-8 bg-gradient-to-r from-purple-50 to-pink-50 rounded-3xl p-6 border-2 border-purple-200 relative shadow-inner">
+                    <div class="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-purple-600 text-white px-6 py-1 rounded-full font-bold text-sm shadow-md flex items-center gap-1">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> AI 魔法客製關卡 <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    
+                    <p class="text-center text-purple-800 font-medium mb-4 mt-2">
+                        告訴魔法老師你喜歡什麼，老師馬上變出大份量的專屬題目 (共 20 題)！
+                    </p>
+                    
+                    <div class="flex flex-col md:flex-row gap-3 items-center justify-center">
+                        <input type="text" id="magic-topic" placeholder="例如：恐龍、宇宙、好吃的甜點..." class="flex-1 max-w-sm px-4 py-3 border-2 border-purple-300 rounded-xl focus:outline-none focus:border-purple-500 text-lg shadow-sm w-full">
+                        <button id="magic-btn" onclick="generateMagicLevel()" class="px-6 py-3 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-300 text-white font-bold rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 w-full md:w-auto">
+                            <span>✨ 變出題目 ✨</span>
+                        </button>
+                    </div>
+                    
+                    <p id="generation-error" class="hidden text-red-500 text-center mt-3 font-medium flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-circle-exclamation"></i> <span id="generation-error-text"></span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- 遊戲進行畫面 -->
+            <div id="playing-screen" class="animate-fade-in">
+                
+                <div class="flex flex-wrap justify-between items-center mb-6 text-gray-600 font-bold gap-3">
+                    <div class="flex items-center gap-2">
+                       <span id="progress-text" class="bg-blue-100 px-4 py-2 rounded-full text-blue-800 whitespace-nowrap">進度: 1 / 10</span>
+                       <span id="lang-badge" class="px-4 py-2 rounded-full text-white whitespace-nowrap shadow-sm transition-colors duration-500 bg-indigo-500">🔤 英文挑戰</span>
+                    </div>
+                    
+                    <div class="flex items-center gap-3">
+                        <span class="bg-yellow-100 px-4 py-2 rounded-full flex items-center gap-2 text-yellow-800 shadow-sm font-mono text-lg min-w-[120px] justify-center border border-yellow-300">
+                            <i class="fa-regular fa-clock text-yellow-600"></i>
+                            時間: <span id="timer-text">0</span> 秒
+                        </span>
+                        <button onclick="restartGame()" class="bg-gray-100 hover:bg-gray-200 text-gray-600 px-4 py-2 rounded-full flex items-center gap-1 transition-colors text-sm shadow-sm border border-gray-200 font-bold" title="重新開始">
+                            <i class="fa-solid fa-rotate-right"></i> 重來
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 切換語言時特別提醒 -->
+                <div id="switch-alert" class="hidden bg-orange-100 border-l-4 border-orange-500 p-4 mb-4 rounded-r shadow-sm animate-pulse">
+                    <p class="text-orange-800 font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation text-xl"></i>
+                        注意囉！接下來換【中文】了！請按一下左下角的 Shift 鍵切換輸入法。
+                    </p>
+                </div>
+
+                <!-- 老師對話框 (動態更新) -->
+                <div id="teacher-dialog" class="flex items-start space-x-4 mb-8 bg-white p-4 rounded-2xl shadow-sm border-2 border-blue-100 animate-fade-in">
+                    <div id="teacher-icon-bg" class="bg-blue-100 p-3 rounded-full flex-shrink-0">
+                        <i id="teacher-icon" class="fa-solid fa-face-smile text-3xl text-blue-600 w-10 h-10 flex items-center justify-center"></i>
+                    </div>
+                    <div class="flex-1 pt-2">
+                        <p id="teacher-message" class="text-gray-700 text-lg font-medium leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-100 p-8 rounded-3xl text-center mb-8 border-2 border-slate-200 shadow-inner relative flex flex-col items-center min-h-[300px] justify-center">
+                    
+                    <!-- 魔法插圖 -->
+                    <div id="magic-image-container" class="hidden mb-6 animate-fade-in">
+                        <img id="magic-image" src="" alt="專屬魔法插圖" class="w-40 h-40 object-cover rounded-2xl shadow-md border-4 border-white transform hover:scale-105 transition-transform">
+                    </div>
+                    
+                    <p class="text-gray-500 mb-4 font-medium text-lg">要打的字：</p>
+                    
+                    <!-- 目標文字顯示區 -->
+                    <div id="target-display" class="text-5xl md:text-6xl font-black text-blue-600 tracking-widest mb-6 break-words flex justify-center w-full">
+                        <!-- JS 會在這裡動態生成文字或注音 -->
+                    </div>
+                    
+                    <!-- 輸入區 -->
+                    <div class="relative w-full max-w-lg mt-4">
+                        <input type="text" id="type-input" class="w-full text-center bg-transparent outline-none text-4xl md:text-5xl text-gray-800 font-bold border-b-4 border-blue-400 focus:border-blue-600 transition-colors py-2 mb-2 placeholder-blue-300/30" placeholder=" " autocomplete="off" oninput="checkInput()" onblur="handleInputBlur()">
+                        
+                        <!-- 閃爍游標提示特效 -->
+                        <div id="cursor-hint" class="absolute inset-0 flex items-center justify-center pointer-events-none mb-2">
+                            <span class="w-1 h-12 bg-blue-400 animate-pulse rounded-full opacity-50"></span>
+                        </div>
+
+                        <!-- ⭐️ 即時錯誤警告 (防呆機制) ⭐️ -->
+                        <div id="warning-box" class="hidden absolute top-full left-1/2 transform -translate-x-1/2 mt-4 w-full border-2 px-4 py-3 rounded-xl shadow-lg flex items-center justify-center gap-2 animate-bounce-in z-20">
+                            <i class="fa-solid fa-circle-exclamation text-xl flex-shrink-0"></i>
+                            <p id="warning-text" class="font-bold text-lg"></p>
+                        </div>
+                    </div>
+
+                    <!-- 正確時的特效浮層 -->
+                    <div id="success-overlay" class="hidden absolute inset-0 flex items-center justify-center bg-white/90 rounded-3xl z-30 animate-fade-in backdrop-blur-sm">
+                        <div class="text-5xl font-black text-green-500 flex items-center gap-4 animate-bounce-in drop-shadow-md">
+                            <i class="fa-solid fa-star text-yellow-400"></i> 太棒了！ <i class="fa-solid fa-star text-yellow-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 老師的溫馨提示 (按鍵位置) -->
+                <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-xl mb-4 flex items-start gap-3 shadow-sm">
+                    <i class="fa-solid fa-circle-info text-yellow-500 text-xl mt-0.5 flex-shrink-0"></i>
+                    <p id="key-hint" class="text-yellow-800 font-medium leading-relaxed"></p>
+                </div>
+            </div>
+
+            <!-- 遊戲結束畫面 -->
+            <div id="finished-screen" class="animate-fade-in text-center py-8">
+                
+                <div id="finished-image-container" class="hidden mb-6">
+                    <img id="finished-image" src="" alt="恭喜通關" class="w-48 h-48 mx-auto object-cover rounded-full shadow-lg border-8 border-yellow-300 animate-bounce">
+                </div>
+                <div id="finished-emoji" class="text-6xl mb-6 animate-bounce">🎉🏆🎉</div>
+                
+                <h2 class="text-4xl font-black text-gray-800 mb-4">太厲害了！闖關成功！</h2>
+                <p class="text-xl text-gray-600 mb-2 font-medium">你完成了 <span id="total-q-count"></span> 題的挑戰！</p>
+                
+                <!-- 大大展示花費時間 -->
+                <div class="bg-yellow-100 rounded-3xl inline-block px-10 py-6 mb-8 shadow-inner border-4 border-yellow-300 transform hover:scale-105 transition-transform mt-4">
+                    <p class="text-2xl text-gray-800 font-bold mb-2">總共花費時間</p>
+                    <p class="text-blue-600 font-black text-6xl flex items-center justify-center gap-3">
+                        <i class="fa-regular fa-clock text-yellow-600 text-4xl"></i>
+                        <span id="final-time">0</span> <span class="text-3xl text-gray-600 mt-3">秒</span>
+                    </p>
+                </div>
+
+                <p class="text-3xl text-purple-600 font-bold mb-8 animate-pulse">✨ 又快又正確的最厲害！ ✨</p>
+                
+                <div class="flex items-start space-x-4 mb-8 bg-white p-4 rounded-2xl shadow-sm border-2 border-blue-100 justify-center max-w-xl mx-auto text-left">
+                    <div class="bg-blue-100 p-3 rounded-full flex-shrink-0">
+                        <i class="fa-solid fa-face-smile text-3xl text-blue-600 w-10 h-10 flex items-center justify-center"></i>
+                    </div>
+                    <div class="flex-1 pt-2">
+                        <p class="text-gray-700 text-lg font-medium leading-relaxed">老師為你感到驕傲！你已經慢慢變成打字小高手了喔。想要挑戰更快的速度，或是換一個魔法主題嗎？</p>
+                    </div>
+                </div>
+                
+                <button onclick="restartGame()" class="mt-2 px-8 py-4 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-2xl shadow-lg transition-all hover:scale-105 active:scale-95 text-xl flex items-center justify-center gap-3 mx-auto">
+                    <i class="fa-solid fa-rotate-right"></i> 回首頁選關卡
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- 題庫資料 ---
+        const questionPools = {
+            easy: {
+                en: [
+                    { target: 'f', hint: 'f 鍵在左手食指放的家喔！上面有一點凸凸的，輕輕摸摸看！' },
+                    { target: 'j', hint: 'j 鍵是右手食指的家，上面也有一點凸凸的喔！' },
+                    { target: 'a', hint: 'a 鍵在左手小指放的地方喔！' },
+                    { target: 's', hint: 's 鍵在左手無名指放的地方喔！' },
+                    { target: 'd', hint: 'd 鍵在左手中指放的地方喔！' },
+                    { target: 'k', hint: 'k 鍵在右手中指放的地方喔！' },
+                    { target: 'l', hint: 'l 鍵在右手無名指放的地方喔！' },
+                    { target: 'q', hint: 'q 在 a 的上面，用左手小指輕輕往上按。' },
+                    { target: 'w', hint: 'w 在 s 的上面，用左手無名指往上按。' },
+                    { target: 'e', hint: 'e 在 d 的上面，用左手中指往上按。' },
+                    { target: 'r', hint: 'r 鍵在 f 鍵的上面喔！' },
+                    { target: 't', hint: 't 鍵在 f 鍵的右上方。' },
+                    { target: 'y', hint: 'y 鍵在 j 鍵的左上方。' },
+                    { target: 'u', hint: 'u 鍵在 j 鍵的上面喔！' },
+                    { target: 'i', hint: 'i 鍵在 k 鍵的上面喔！' },
+                    { target: 'o', hint: 'o 鍵在 l 鍵的上面喔！' },
+                    { target: 'p', hint: 'p 鍵在右手小指往上按。' }
+                ],
+                zh: [
+                    { target: 'ㄅ', hint: 'ㄅ在數字 1 的左邊，在鍵盤左上角喔！用左手小指輕輕按。' },
+                    { target: 'ㄆ', hint: 'ㄆ在 q 的位置，左手小指往上按。' },
+                    { target: 'ㄇ', hint: 'ㄇ在 a 鍵的上面喔！' },
+                    { target: 'ㄈ', hint: 'ㄈ在 z 的位置，左手小指往下按。' },
+                    { target: 'ㄉ', hint: 'ㄉ在數字 2 的位置，左手無名指往上按。' },
+                    { target: 'ㄊ', hint: 'ㄊ在 w 的位置，左手無名指往上按。' },
+                    { target: 'ㄋ', hint: 'ㄋ在 s 的位置，左手無名指放的地方。' },
+                    { target: 'ㄌ', hint: 'ㄌ在 x 的位置，左手無名指往下按。' },
+                    { target: 'ㄍ', hint: 'ㄍ在 e 的位置，左手中指往上按。' },
+                    { target: 'ㄎ', hint: 'ㄎ在 d 的位置，左手中指放的地方。' },
+                    { target: 'ㄏ', hint: 'ㄏ在 c 的位置，左手中指往下按。' },
+                    { target: 'ㄐ', hint: 'ㄐ在 r 的位置，左手食指往上按。' },
+                    { target: 'ㄑ', hint: 'ㄑ在 f 的位置，左手食指的家喔！' },
+                    { target: 'ㄒ', hint: 'ㄒ在 v 的位置，左手食指往下按。' }
+                ]
+            },
+            medium: {
+                en: [
+                    { target: 'cat', hint: '小貓的英文。c 在中指往下的地方，a 在左手小指，t 在左手食指往上。' },
+                    { target: 'dog', hint: '小狗的英文。d 在左手中指，o 在右手中指往上，g 在左手食指往右。' },
+                    { target: 'pig', hint: '小豬的英文。p 在右手小指往上，i 在右手無名指往上，g 在左手食指往右。' },
+                    { target: 'cow', hint: '乳牛的英文。c 在中指往下，o 在右手中指往上，w 在左手無名指往上。' },
+                    { target: 'sun', hint: '太陽的英文。s 在左手無名指，u 在右手食指往上，n 在右手食指往下。' },
+                    { target: 'moon', hint: '月亮的英文。m 在右手食指往下，o 在右手中指往上 (按兩次)，n 在右手食指往下。' },
+                    { target: 'star', hint: '星星的英文。s 在左手無名指，t 在左手食指往上，a 在左手小指，r 在左手食指往上。' },
+                    { target: 'sky', hint: '天空的英文。s 在左手無名指，k 在右手中指，y 在右手食指往上。' },
+                    { target: 'tree', hint: '樹的英文。t 在左手食指往上，r 在左手食指往上，e 在左手中指往上 (按兩次)。' },
+                    { target: 'book', hint: '書的英文。b 在左手食指往下，o 在右手中指往上 (按兩次)，k 在右手中指。' },
+                    { target: 'bird', hint: '小鳥的英文。慢慢找字母喔！' },
+                    { target: 'fish', hint: '魚的英文。找找看 f 鍵在哪裡。' },
+                    { target: 'blue', hint: '藍色的英文。' },
+                    { target: 'red', hint: '紅色的英文。短短的很好打！' }
+                ],
+                zh: [
+                    { target: '小貓', zhuyin: ['ㄒㄧㄠˇ', 'ㄇㄠ'], hint: '小(ㄒㄧㄠˇ)，貓(ㄇㄠ)。慢慢找，不用急喔！' },
+                    { target: '小狗', zhuyin: ['ㄒㄧㄠˇ', 'ㄍㄡˇ'], hint: '小(ㄒㄧㄠˇ)，狗(ㄍㄡˇ)。打完一個字可以看看螢幕。' },
+                    { target: '你好', zhuyin: ['ㄋㄧˇ', 'ㄏㄠˇ'], hint: '你(ㄋㄧˇ)，好(ㄏㄠˇ)。這是一句很有禮貌的話！' },
+                    { target: '早安', zhuyin: ['ㄗㄠˇ', 'ㄢ'], hint: '早(ㄗㄠˇ)，安(ㄢ)。每天早上都要有精神地說喔！' },
+                    { target: '午安', zhuyin: ['ㄨˇ', 'ㄢ'], hint: '午(ㄨˇ)，安(ㄢ)。中午吃飽飯可以說。' },
+                    { target: '晚安', zhuyin: ['ㄨㄢˇ', 'ㄢ'], hint: '晚(ㄨㄢˇ)，安(ㄢ)。睡覺前跟爸爸媽媽說。' },
+                    { target: '謝謝', zhuyin: ['ㄒㄧㄝˋ', 'ㄒㄧㄝ˙'], hint: '謝(ㄒㄧㄝˋ)，謝(ㄒㄧㄝ˙)。別人幫忙你要記得說喔！' },
+                    { target: '對不起', zhuyin: ['ㄉㄨㄟˋ', 'ㄅㄨˋ', 'ㄑㄧˇ'], hint: '對(ㄉㄨㄟˋ)，不(ㄅㄨˋ)，起(ㄑㄧˇ)。做錯事勇敢道歉最棒了。' },
+                    { target: '沒關係', zhuyin: ['ㄇㄟˊ', 'ㄍㄨㄢ', 'ㄒㄧˋ'], hint: '沒(ㄇㄟˊ)，關(ㄍㄨㄢ)，係(ㄒㄧˋ)。原諒別人也是很棒的。' },
+                    { target: '再見', zhuyin: ['ㄗㄞˋ', 'ㄐㄧㄢˋ'], hint: '再(ㄗㄞˋ)，見(ㄐㄧㄢˋ)。要回家囉！' },
+                    { target: '蘋果', zhuyin: ['ㄆㄧㄥˊ', 'ㄍㄨㄛˇ'], hint: '紅紅的蘋果，好吃又健康！' },
+                    { target: '香蕉', zhuyin: ['ㄒㄧㄤ', 'ㄐㄧㄠ'], hint: '彎彎的香蕉，甜甜的喔！' },
+                    { target: '老師', zhuyin: ['ㄌㄠˇ', 'ㄕ'], hint: '老師好！要認真練習喔！' },
+                    { target: '同學', zhuyin: ['ㄊㄨㄥˊ', 'ㄒㄩㄝˊ'], hint: '和同學一起玩最開心了。' }
+                ]
+            },
+            hard: {
+                en: [
+                    { target: 'hello', hint: 'h 在右手食指往左，e 在左手中指往上，l 在右手無名指 (按兩次)，o 在右手中指往上。' },
+                    { target: 'world', hint: 'w 在左手無名指往上，o 在右手中指往上，r 在左手食指往上，l 在右手無名指，d 在左手中指。' },
+                    { target: 'good', hint: 'g 在左手食指往右，o 在右手中指往上 (按兩次)，d 在左手中指。' },
+                    { target: 'morning', hint: '早安的英文，有點長喔！m-o-r-n-i-n-g，慢慢拼！' },
+                    { target: 'apple', hint: '蘋果的英文。a-p-p-l-e。' },
+                    { target: 'banana', hint: '香蕉的英文。b-a-n-a-n-a。' },
+                    { target: 'school', hint: '學校的英文。s-c-h-o-o-l。' },
+                    { target: 'teacher', hint: '老師的英文。t-e-a-c-h-e-r。' },
+                    { target: 'student', hint: '學生的英文。s-t-u-d-e-n-t。' },
+                    { target: 'happy', hint: '開心的英文。h-a-p-p-y。' },
+                    { target: 'yellow', hint: '黃色的英文。y-e-l-l-o-w。' },
+                    { target: 'friend', hint: '朋友的英文。f-r-i-e-n-d。' },
+                    { target: 'family', hint: '家人的英文。f-a-m-i-l-y。' }
+                ],
+                zh: [
+                    { target: '我愛你', zhuyin: ['ㄨㄛˇ', 'ㄞˋ', 'ㄋㄧˇ'], hint: '我(ㄨㄛˇ)，愛(ㄞˋ)，你(ㄋㄧˇ)。這是一句很溫暖的話喔！' },
+                    { target: '你好嗎', zhuyin: ['ㄋㄧˇ', 'ㄏㄠˇ', 'ㄇㄚ˙'], hint: '你(ㄋㄧˇ)，好(ㄏㄠˇ)，嗎(ㄇㄚ˙)。' },
+                    { target: '我很好', zhuyin: ['ㄨㄛˇ', 'ㄏㄣˇ', 'ㄏㄠˇ'], hint: '我(ㄨㄛˇ)，很(ㄏㄣˇ)，好(ㄏㄠˇ)。' },
+                    { target: '大家早安', zhuyin: ['ㄉㄚˋ', 'ㄐㄧㄚ', 'ㄗㄠˇ', 'ㄢ'], hint: '大(ㄉㄚˋ)，家(ㄐㄧㄚ)，早(ㄗㄠˇ)，安(ㄢ)。' },
+                    { target: '吃飽了嗎', zhuyin: ['ㄔ', 'ㄅㄠˇ', 'ㄌㄜ˙', 'ㄇㄚ˙'], hint: '吃(ㄔ)，飽(ㄅㄠˇ)，了(ㄌㄜ˙)，嗎(ㄇㄚ˙)。' },
+                    { target: '今天天氣很好', zhuyin: ['ㄐㄧㄣ', 'ㄊㄧㄢ', 'ㄊㄧㄢ', 'ㄑㄧˋ', 'ㄏㄣˇ', 'ㄏㄠˇ'], hint: '今(ㄐㄧㄣ)，天(ㄊㄧㄢ)，天(ㄊㄧㄢ)，氣(ㄑㄧˋ)，很(ㄏㄣˇ)，好(ㄏㄠˇ)。有點長，慢慢來！' },
+                    { target: '一起出去玩', zhuyin: ['ㄧˋ', 'ㄑㄧˇ', 'ㄔㄨ', 'ㄑㄩˋ', 'ㄨㄢˊ'], hint: '一(ㄧ)，起(ㄑㄧˇ)，出(ㄔㄨ)，去(ㄑㄩˋ)，玩(ㄨㄢˊ)。' },
+                    { target: '我喜歡打字', zhuyin: ['ㄨㄛˇ', 'ㄒㄧˇ', 'ㄏㄨㄢ', 'ㄉㄚˇ', 'ㄗˋ'], hint: '我(ㄨㄛˇ)，喜(ㄒㄧˇ)，歡(ㄏㄨㄢ)，打(ㄉㄚˇ)，字(ㄗˋ)。' },
+                    { target: '電腦真有趣', zhuyin: ['ㄉㄧㄢˋ', 'ㄋㄠˇ', 'ㄓㄣ', 'ㄧㄡˇ', 'ㄑㄩˋ'], hint: '電(ㄉㄧㄢˋ)，腦(ㄋㄠˇ)，真(ㄓㄣ)，有(ㄧㄡˇ)，趣(ㄑㄩˋ)。' },
+                    { target: '我是打字高手', zhuyin: ['ㄨㄛˇ', 'ㄕˋ', 'ㄉㄚˇ', 'ㄗˋ', 'ㄍㄠ', 'ㄕㄡˇ'], hint: '我(ㄨㄛˇ)，是(ㄕˋ)，打(ㄉㄚˇ)，字(ㄗˋ)，高(ㄍㄠ)，手(ㄕㄡˇ)。打完這題你就是高手啦！' },
+                    { target: '生日快樂', zhuyin: ['ㄕㄥ', 'ㄖˋ', 'ㄎㄨㄞˋ', 'ㄌㄜˋ'], hint: '祝你生日快樂！' },
+                    { target: '謝謝老師', zhuyin: ['ㄒㄧㄝˋ', 'ㄒㄧㄝ˙', 'ㄌㄠˇ', 'ㄕ'], hint: '記得感謝教導你的老師喔！' }
+                ]
+            }
+        };
+
+        // --- 狀態變數 ---
+        let currentGameState = 'intro'; // intro, playing, finished
+        let currentDifficulty = null;
+        let questions = [];
+        let currentQIndex = 0;
+        let isGenerating = false;
+        let magicImageUrl = null;
+        
+        let startTime = null;
+        let timerInterval = null;
+        let elapsedTime = 0;
+        let isTransitioning = false; // 防止連續觸發下一題
+
+        // --- DOM 元素快取 ---
+        const screens = {
+            intro: document.getElementById('intro-screen'),
+            playing: document.getElementById('playing-screen'),
+            finished: document.getElementById('finished-screen')
+        };
+        const typeInput = document.getElementById('type-input');
+        const timerText = document.getElementById('timer-text');
+        
+        // --- 初始化顯示 ---
+        showScreen('intro');
+
+        // --- 輔助函數 ---
+        function showScreen(screenId) {
+            Object.values(screens).forEach(s => s.style.display = 'none');
+            screens[screenId].style.display = 'block';
+            currentGameState = screenId;
+            if (screenId === 'playing') {
+                setTimeout(() => typeInput.focus(), 100);
+            }
+        }
+
+        function getRandomItems(array, count) {
+            const shuffled = [...array].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, count);
+        }
+
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    return await response.json();
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    await new Promise(resolve => setTimeout(resolve, delays[i]));
+                }
+            }
+        }
+
+        // --- 遊戲邏輯 ---
+        function startGame(level) {
+            const enList = getRandomItems(questionPools[level].en, 5).map(q => ({ ...q, lang: 'en' }));
+            const zhList = getRandomItems(questionPools[level].zh, 5).map(q => ({ ...q, lang: 'zh' }));
+            
+            currentDifficulty = level;
+            questions = [...enList, ...zhList];
+            magicImageUrl = null;
+            
+            initGameSession();
+        }
+
+        function initGameSession() {
+            currentQIndex = 0;
+            elapsedTime = 0;
+            isTransitioning = false;
+            
+            document.getElementById('magic-image-container').classList.add('hidden');
+            if (magicImageUrl) {
+                document.getElementById('magic-image').src = magicImageUrl;
+                document.getElementById('magic-image-container').classList.remove('hidden');
+            }
+
+            renderQuestion();
+            startTimer();
+            showScreen('playing');
+        }
+
+        function renderQuestion() {
+            if (currentQIndex >= questions.length) return;
+            
+            const q = questions[currentQIndex];
+            const prevQ = currentQIndex > 0 ? questions[currentQIndex - 1] : null;
+            
+            // 進度與模式 Badge
+            document.getElementById('progress-text').innerText = `進度: ${currentQIndex + 1} / ${questions.length}`;
+            const badge = document.getElementById('lang-badge');
+            if (q.lang === 'en') {
+                badge.className = "px-4 py-2 rounded-full text-white whitespace-nowrap shadow-sm transition-colors duration-500 bg-indigo-500";
+                badge.innerText = '🔤 英文挑戰';
+            } else {
+                badge.className = "px-4 py-2 rounded-full text-white whitespace-nowrap shadow-sm transition-colors duration-500 bg-emerald-500";
+                badge.innerText = '🇹🇼 中文挑戰';
+            }
+
+            // 切換語言提醒
+            const switchAlert = document.getElementById('switch-alert');
+            if (currentQIndex > 0 && q.lang === 'zh' && prevQ && prevQ.lang === 'en') {
+                switchAlert.classList.remove('hidden');
+            } else {
+                switchAlert.classList.add('hidden');
+            }
+
+            // 老師對話 (包含魔法圖示切換)
+            const iconBg = document.getElementById('teacher-icon-bg');
+            const icon = document.getElementById('teacher-icon');
+            if (currentDifficulty === 'magic') {
+                iconBg.className = "bg-purple-100 p-3 rounded-full flex-shrink-0";
+                icon.className = "fa-solid fa-wand-magic-sparkles text-3xl text-purple-600 w-10 h-10 flex items-center justify-center";
+            } else {
+                iconBg.className = "bg-blue-100 p-3 rounded-full flex-shrink-0";
+                icon.className = "fa-solid fa-face-smile text-3xl text-blue-600 w-10 h-10 flex items-center justify-center";
+            }
+
+            let teacherMsg = "";
+            if (currentDifficulty === 'magic' && q.switchHint) {
+                teacherMsg = q.switchHint;
+            } else if (currentQIndex === 0 && q.lang === 'en') {
+                teacherMsg = "現在是【英文】模式喔！如果打出注音，請按一下 Shift 鍵切換。";
+            } else if (q.lang === 'zh' && prevQ && prevQ.lang === 'en') {
+                teacherMsg = "準備切換囉！現在要打【中文】了，請按一下鍵盤上的 Shift 鍵切換輸入法。";
+            } else {
+                teacherMsg = q.lang === 'en' ? "保持【英文】模式，繼續加油！" : "保持【中文】模式喔！";
+            }
+            document.getElementById('teacher-message').innerText = teacherMsg;
+
+            // 渲染目標文字 (處理注音並排或手寫字體)
+            const targetDisplay = document.getElementById('target-display');
+            targetDisplay.innerHTML = ''; // 清空
+            
+            if (q.lang === 'zh' && q.zhuyin) {
+                const container = document.createElement('div');
+                container.className = "flex gap-2 md:gap-4";
+                q.target.split('').forEach((char, index) => {
+                    const charDiv = document.createElement('div');
+                    charDiv.className = "flex flex-col items-center";
+                    charDiv.innerHTML = `
+                        <span class="text-2xl md:text-3xl text-blue-400 font-bold mb-1 tracking-normal">${q.zhuyin[index] || ''}</span>
+                        <span class="tracking-normal">${char}</span>
+                    `;
+                    container.appendChild(charDiv);
+                });
+                targetDisplay.appendChild(container);
+                typeInput.classList.remove('font-handwriting');
+            } else {
+                const span = document.createElement('span');
+                span.innerText = q.target;
+                if (q.lang === 'en') {
+                    span.className = "font-handwriting";
+                    typeInput.classList.add('font-handwriting');
+                } else {
+                    typeInput.classList.remove('font-handwriting');
+                }
+                targetDisplay.appendChild(span);
+            }
+
+            // 提示文字
+            document.getElementById('key-hint').innerText = q.hint;
+
+            // 重置輸入與警告
+            typeInput.value = '';
+            typeInput.disabled = false;
+            hideWarning();
+            document.getElementById('success-overlay').classList.add('hidden');
+            updateCursorHint();
+        }
+
+        // --- 輸入處理與防呆檢查 ---
+        function checkInput() {
+            if (isTransitioning || currentQIndex >= questions.length) return;
+
+            const q = questions[currentQIndex];
+            const val = typeInput.value;
+            
+            updateCursorHint();
+
+            // 1. 完全正確
+            if (val === q.target) {
+                handleSuccess();
+                return;
+            }
+
+            // 2. 錯誤防呆偵測
+            if (val.length > 0) {
+                if (q.lang === 'zh' && /[a-zA-Z]/.test(val)) {
+                    showWarning('error', '⚠️ 哎呀！你打成英文了，請按一下 Shift 鍵切換成【中文】輸入法喔！');
+                } else if (q.lang === 'en' && /[A-Z]/.test(val)) {
+                    showWarning('error', '⚠️ 哎呀！你打成大寫字母了，請按一下鍵盤左邊的 Caps Lock 鍵關閉大寫喔！');
+                } else if (val.length >= q.target.length) {
+                    showWarning('warning', '🤔 哎呀，好像打錯囉！請仔細看題目，清掉重打一次！');
+                } else {
+                    hideWarning();
+                }
+            } else {
+                hideWarning();
+            }
+        }
+
+        function handleSuccess() {
+            isTransitioning = true;
+            typeInput.disabled = true;
+            hideWarning();
+            document.getElementById('success-overlay').classList.remove('hidden');
+            
+            setTimeout(() => {
+                if (currentQIndex < questions.length - 1) {
+                    currentQIndex++;
+                    isTransitioning = false;
+                    renderQuestion();
+                    setTimeout(() => typeInput.focus(), 50);
+                } else {
+                    finishGame();
+                }
+            }, 600);
+        }
+
+        // --- 警告 UI 控制 ---
+        function showWarning(type, msg) {
+            const box = document.getElementById('warning-box');
+            const text = document.getElementById('warning-text');
+            text.innerText = msg;
+            
+            box.className = `absolute top-full left-1/2 transform -translate-x-1/2 mt-4 w-full border-2 px-4 py-3 rounded-xl shadow-lg flex items-center justify-center gap-2 animate-bounce-in z-20 ${
+                type === 'error' ? 'bg-red-100 border-red-400 text-red-700' : 'bg-orange-100 border-orange-400 text-orange-800'
+            }`;
+            box.classList.remove('hidden');
+        }
+
+        function hideWarning() {
+            document.getElementById('warning-box').classList.add('hidden');
+        }
+
+        function updateCursorHint() {
+            const cursorHint = document.getElementById('cursor-hint');
+            if (typeInput.value === '') {
+                cursorHint.classList.remove('hidden');
+            } else {
+                cursorHint.classList.add('hidden');
+            }
+        }
+
+        // --- 計時器與事件 ---
+        function startTimer() {
+            clearInterval(timerInterval);
+            startTime = Date.now();
+            timerText.innerText = "0";
+            timerInterval = setInterval(() => {
+                elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+                timerText.innerText = elapsedTime;
+            }, 1000);
+        }
+
+        function finishGame() {
+            clearInterval(timerInterval);
+            document.getElementById('total-q-count').innerText = questions.length;
+            document.getElementById('final-time').innerText = elapsedTime;
+            
+            const imgContainer = document.getElementById('finished-image-container');
+            const emoji = document.getElementById('finished-emoji');
+            if (magicImageUrl) {
+                document.getElementById('finished-image').src = magicImageUrl;
+                imgContainer.classList.remove('hidden');
+                emoji.classList.add('hidden');
+            } else {
+                imgContainer.classList.add('hidden');
+                emoji.classList.remove('hidden');
+            }
+
+            showScreen('finished');
+        }
+
+        function restartGame() {
+            clearInterval(timerInterval);
+            document.getElementById('magic-topic').value = '';
+            hideGenerationError();
+            showScreen('intro');
+        }
+
+        function handleGlobalClick() {
+            if (currentGameState === 'playing' && !isTransitioning) {
+                typeInput.focus();
+            }
+        }
+
+        function handleInputBlur() {
+            if (currentGameState === 'playing' && !isTransitioning) {
+                setTimeout(() => typeInput.focus(), 150);
+            }
+        }
+
+        // --- ✨ AI 魔法功能 ---
+        function showGenerationError(msg) {
+            const errP = document.getElementById('generation-error');
+            document.getElementById('generation-error-text').innerText = msg;
+            errP.classList.remove('hidden');
+        }
+
+        function hideGenerationError() {
+            document.getElementById('generation-error').classList.add('hidden');
+        }
+
+        async function fetchMagicImage(topic) {
+            const apiKey = ""; // The execution environment provides the key at runtime
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+            const payload = {
+                instances: [{ prompt: `A super cute, colorful, and simple cartoon style illustration suitable for an 8-year-old child's typing game about: ${topic}. Flat colors, white background, highly appealing.` }],
+                parameters: { sampleCount: 1 }
+            };
+            const response = await fetchWithRetry(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (response.predictions?.[0]?.bytesBase64Encoded) {
+                return `data:image/png;base64,${response.predictions[0].bytesBase64Encoded}`;
+            }
+            return null;
+        }
+
+        async function generateMagicLevel() {
+            const topicInput = document.getElementById('magic-topic');
+            const topic = topicInput.value.trim();
+            const btn = document.getElementById('magic-btn');
+            
+            if (!topic) {
+                showGenerationError('請輸入一個主題喔！');
+                return;
+            }
+
+            isGenerating = true;
+            topicInput.disabled = true;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 變出魔法中...';
+            hideGenerationError();
+            magicImageUrl = null;
+
+            const apiKey = ""; // The execution environment provides the key at runtime
+            const textUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            const textPrompt = `
+                你是一位專門教導8歲小學生的資訊老師，名叫奕安老師。
+                請根據小朋友提供的主題：「${topic}」，產生一個有趣的打字練習題庫。
+                必須嚴格回傳一個長度恰好為 20 的陣列。
+                前 10 題必須為英文單字 (lang: "en")，後 10 題必須為中文詞彙 (lang: "zh")。
+                每個詞彙都要跟「${topic}」有關聯。
+                
+                要求：
+                1. 英文單字長度 3-7 個字母，所有英文單字必須「全小寫」。
+                2. 中文詞彙長度 2-4 個字。針對中文詞彙，必須在 zhuyin 屬性中提供對應的注音符號陣列（陣列長度必須與中文字數相同，並包含聲調）。例如 target: "恐龍", zhuyin: ["ㄎㄨㄥˇ", "ㄌㄨㄥˊ"]。
+                3. hint (提示) 要溫柔可愛，像是老師在對小朋友說話，告訴他們單字的意思，並稍微給點拼字或注音的提示。
+                4. switchHint (切換提示) 是老師在每一題開始前的提醒。第 1-10 題要提醒是【英文】模式；第 11 題「必須」強烈提醒要按 Shift 切換成【中文】模式；第 12-20 題提醒是【中文】模式。
+            `;
+
+            const textPayload = {
+                contents: [{ parts: [{ text: textPrompt }] }],
+                systemInstruction: { parts: [{ text: "You are a helpful API that returns pure JSON based on the requested schema." }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                target: { type: "STRING" },
+                                lang: { type: "STRING" },
+                                hint: { type: "STRING" },
+                                switchHint: { type: "STRING" },
+                                zhuyin: { 
+                                    type: "ARRAY", 
+                                    items: { type: "STRING" },
+                                    description: "僅中文詞彙需要。提供每個中文字的注音與聲調，如 ['ㄉㄧㄢˋ', 'ㄋㄠˇ']" 
+                                }
+                            },
+                            required: ["target", "lang", "hint", "switchHint"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                // 同時請求文字與圖片
+                const textPromise = fetchWithRetry(textUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(textPayload)
+                });
+                const imagePromise = fetchMagicImage(topic).catch(e => {
+                    console.error("插圖生成失敗", e);
+                    return null;
+                });
+
+                const [textData, imgBase64] = await Promise.all([textPromise, imagePromise]);
+                
+                const responseText = textData.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!responseText) throw new Error("API returned unexpected format");
+                
+                const generatedQuestions = JSON.parse(responseText);
+                
+                if (!Array.isArray(generatedQuestions) || generatedQuestions.length < 10) {
+                    throw new Error("Invalid question format received.");
+                }
+
+                // 強制小寫處理
+                questions = generatedQuestions.map(q => {
+                    if (q.lang === 'en') {
+                        return { ...q, target: q.target.toLowerCase() };
+                    }
+                    return q;
+                });
+
+                magicImageUrl = imgBase64;
+                currentDifficulty = 'magic';
+                initGameSession();
+
+            } catch (err) {
+                console.error(err);
+                showGenerationError('哎呀！魔法老師的魔杖好像卡住了，請稍後再試一次喔！');
+            } finally {
+                isGenerating = false;
+                topicInput.disabled = false;
+                btn.disabled = false;
+                btn.innerHTML = '✨ 變出題目 ✨';
+            }
+        }
+
+        // 監聽魔法輸入框 Enter 鍵 (使用者要求移除原本自動觸發，此處保留監聽但不執行，或可依需求啟用)
+        // document.getElementById('magic-topic').addEventListener('keydown', function(e) {
+        //     if (e.key === 'Enter' && !isGenerating && this.value.trim()) {
+        //         generateMagicLevel();
+        //     }
+        // });
+
+    </script>
+</body>
+</html>
